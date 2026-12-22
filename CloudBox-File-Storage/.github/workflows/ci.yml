@@ -1,0 +1,19 @@
+name: Verify CloudBox
+on: [push, pull_request]
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt && python scripts/init_env.py
+      - run: cd backend && ../.venv/bin/python -m alembic upgrade head && ../.venv/bin/python -m pytest -q
+      - run: cd frontend && npm ci && npm test && npm run build && npx playwright install --with-deps chromium && npm run e2e
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/init_env.py && docker compose --profile integration run --build --rm integration
